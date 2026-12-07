@@ -653,6 +653,8 @@ class _ResponsesBodyMatcher:
 
     body_matcher: _BodyMatcher
 
+    # Vulture misclassifies methods with positional-only self.
+    # https://github.com/jendrikseipp/vulture/pull/444
     def __call__(self, request: _RequestWithBody, /) -> _MatchResult:  # noqa: V103
         """Check the body using the backend-neutral predicate."""
         matches = self.body_matcher.predicate(
