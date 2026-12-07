@@ -271,7 +271,7 @@ def _equal_to_predicate(
 ) -> Callable[[bytes | None], bool]:
     """Build a predicate matching the raw request body exactly."""
 
-    def predicate(content: bytes | None) -> bool:
+    def predicate(content: bytes | None, /) -> bool:
         """Return whether the request body equals ``expected``."""
         return _request_text(content=content) == expected
 
@@ -285,7 +285,7 @@ def _contains_predicate(
 ) -> Callable[[bytes | None], bool]:
     """Build a predicate matching a substring of the raw request body."""
 
-    def predicate(content: bytes | None) -> bool:
+    def predicate(content: bytes | None, /) -> bool:
         """Return whether the request body contains ``substring``."""
         text = _request_text(content=content)
         return text is not None and substring in text
@@ -302,7 +302,7 @@ def _equal_to_json_predicate(
 ) -> Callable[[bytes | None], bool]:
     """Build a predicate matching the request body as JSON."""
 
-    def predicate(content: bytes | None) -> bool:
+    def predicate(content: bytes | None, /) -> bool:
         """Return whether the request body matches ``expected`` as
         JSON.
         """
@@ -636,7 +636,7 @@ def _build_responses_matcher(
 ) -> Callable[[_RequestWithBody], tuple[bool, str]]:
     """Adapt a backend-neutral body matcher for responses."""
 
-    def matcher(request: _RequestWithBody) -> tuple[bool, str]:  # noqa: NTR001
+    def matcher(request: _RequestWithBody, /) -> tuple[bool, str]:  # noqa: NTR001
         """Return whether a requests request body matches."""
         matches = body_matcher.predicate(
             _responses_request_content(body=request.body)
@@ -657,6 +657,7 @@ def _build_responses_callback(
 
     def callback(  # noqa: NTR001
         _request: object,
+        /,
     ) -> tuple[int, list[tuple[str, str]], bytes]:
         """Return the configured status, headers and body."""
         return parsed.status, parsed.headers, parsed.body
@@ -686,7 +687,7 @@ def _build_httpx2_handler(
 ) -> Callable[[httpx2.Request], httpx2.Response]:
     """Build an HTTPX2 mock-transport handler for parsed mappings."""
 
-    def handler(request: httpx2.Request) -> httpx2.Response:
+    def handler(request: httpx2.Request, /) -> httpx2.Response:
         """Return the response for the first matching WireMock mapping."""
         for mapping in mappings:
             if _httpx2_request_matches(request=request, mapping=mapping):
