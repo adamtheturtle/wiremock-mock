@@ -88,7 +88,7 @@ dev = [
     # ``sphinxcontrib-towncrier`` renders unreleased news fragments
     # as Markdown in docs/source/unreleased.md during Sphinx builds.
     "sphinxcontrib-towncrier==0.5.0a0",
-    "strict-kwargs==2026.11.14",
+    "strict-kwargs==2026.12.6",
     "sybil[pytest]==10.2.0",
     "towncrier==26.9.0",
     "ty==0.0.115",
@@ -453,3 +453,14 @@ whitelines = 1
 [tool.no_defaults]
 private_only = true
 per_file_enforcement."tests/**" = "all"
+
+[tool.strict_kwargs]
+# Existing callable contracts retained during the KW003 rollout.
+ignore_definitions = [
+    "src.wiremock_mock._build_httpx2_handler.handler",
+    "src.wiremock_mock._build_responses_callback.callback",
+    "src.wiremock_mock._build_responses_matcher.matcher",
+    "src.wiremock_mock._contains_predicate.predicate",
+    "src.wiremock_mock._equal_to_json_predicate.predicate",
+    "src.wiremock_mock._equal_to_predicate.predicate",
+]
