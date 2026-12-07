@@ -654,7 +654,10 @@ class _ResponsesBodyMatcher:
         )
         return _MatchResult(
             matches=matches,
-            reason=f"WireMock body pattern did not match: {self.body_matcher.identity}",
+            reason=(
+                "WireMock body pattern did not match: "
+                f"{self.body_matcher.identity}"
+            ),
         )
 
 
