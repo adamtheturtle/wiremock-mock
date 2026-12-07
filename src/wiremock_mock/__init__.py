@@ -275,7 +275,7 @@ def _equal_to_predicate(
 ) -> Callable[[bytes | None], bool]:
     """Build a predicate matching the raw request body exactly."""
 
-    def predicate(content: bytes | None) -> bool:
+    def predicate(content: bytes | None, /) -> bool:
         """Return whether the request body equals ``expected``."""
         return _request_text(content=content) == expected
 
@@ -289,7 +289,7 @@ def _contains_predicate(
 ) -> Callable[[bytes | None], bool]:
     """Build a predicate matching a substring of the raw request body."""
 
-    def predicate(content: bytes | None) -> bool:
+    def predicate(content: bytes | None, /) -> bool:
         """Return whether the request body contains ``substring``."""
         text = _request_text(content=content)
         return text is not None and substring in text
@@ -306,7 +306,7 @@ def _equal_to_json_predicate(
 ) -> Callable[[bytes | None], bool]:
     """Build a predicate matching the request body as JSON."""
 
-    def predicate(content: bytes | None) -> bool:
+    def predicate(content: bytes | None, /) -> bool:
         """Return whether the request body matches ``expected`` as
         JSON.
         """
@@ -651,7 +651,9 @@ class _ResponsesBodyMatcher:
 
     body_matcher: _BodyMatcher
 
-    def __call__(self, request: _RequestWithBody) -> _MatchResult:
+    # Vulture reports this method as unused when self is positional-only.
+    # https://github.com/jendrikseipp/vulture/pull/444
+    def __call__(self, request: _RequestWithBody, /) -> _MatchResult:  # noqa: V103
         """Check the body using the backend-neutral predicate."""
         matches = self.body_matcher.predicate(
             _responses_request_content(body=request.body)
@@ -687,7 +689,7 @@ def _build_httpx2_handler(
 ) -> Callable[[httpx2.Request], httpx2.Response]:
     """Build an HTTPX2 mock-transport handler for parsed mappings."""
 
-    def handler(request: httpx2.Request) -> httpx2.Response:
+    def handler(request: httpx2.Request, /) -> httpx2.Response:
         """Return the response for the first matching WireMock mapping."""
         for mapping in mappings:
             if _httpx2_request_matches(request=request, mapping=mapping):
