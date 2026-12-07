@@ -636,19 +636,25 @@ def _responses_request_content(*, body: object) -> bytes | None:
 
 @dataclass(frozen=True)
 class _MatchResult:
+    """Match status and the explanation for a mismatch."""
+
     matches: bool
     reason: str
 
     def __iter__(self) -> Iterator[bool | str]:
+        """Provide the fields in responses matcher order."""
         yield self.matches
         yield self.reason
 
 
 @dataclass(frozen=True)
 class _ResponsesBodyMatcher:
+    """Evaluate a WireMock body predicate against a responses request."""
+
     body_matcher: _BodyMatcher
 
     def __call__(self, request: _RequestWithBody) -> _MatchResult:
+        """Check the body using the backend-neutral predicate."""
         matches = self.body_matcher.predicate(
             _responses_request_content(body=request.body)
         )
