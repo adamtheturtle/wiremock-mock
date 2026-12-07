@@ -51,7 +51,7 @@ class _RequestWithBody(Protocol):
     body: object
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class _BodyMatcher:
     """A backend-neutral request-body matcher."""
 
@@ -59,7 +59,7 @@ class _BodyMatcher:
     predicate: Callable[[bytes | None], bool]
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class _ParsedResponse:
     """A backend-neutral WireMock response."""
 
@@ -69,7 +69,7 @@ class _ParsedResponse:
     status_message: str | None
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class _ParsedMapping:
     """A backend-neutral WireMock mapping."""
 
@@ -632,7 +632,7 @@ def _responses_request_content(*, body: object) -> bytes | None:
             return None
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class _MatchResult:
     """Match status and the explanation for a mismatch."""
 
@@ -645,7 +645,7 @@ class _MatchResult:
         yield self.reason
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class _ResponsesBodyMatcher:
     """Evaluate a WireMock body predicate against a responses request."""
 
