@@ -5,14 +5,15 @@ libraries.
 import base64
 import json
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import suppress
+from dataclasses import dataclass
 from typing import (
-    NamedTuple,
     Protocol,
     TypedDict,
     TypeGuard,
     override,
+    runtime_checkable,
 )
 
 import httpx
@@ -21,6 +22,7 @@ import responses
 import respx
 from beartype import beartype
 from respx.patterns import Content, Match
+from urllib3 import HTTPHeaderDict
 
 
 class _RequestSpec(TypedDict, total=False):
@@ -44,29 +46,33 @@ class _ResponseSpec(TypedDict, total=False):
     base64Body: object
 
 
+@runtime_checkable
 class _RequestWithBody(Protocol):
     """The part of a prepared HTTP request used by body matchers."""
 
     body: object
 
 
-class _BodyMatcher(NamedTuple):
+@dataclass(frozen=True)
+class _BodyMatcher:
     """A backend-neutral request-body matcher."""
 
     identity: str
     predicate: Callable[[bytes | None], bool]
 
 
-class _ParsedResponse(NamedTuple):
+@dataclass(frozen=True)
+class _ParsedResponse:
     """A backend-neutral WireMock response."""
 
     status: int
-    headers: list[tuple[str, str]]
+    headers: HTTPHeaderDict
     body: bytes
     status_message: str | None
 
 
-class _ParsedMapping(NamedTuple):
+@dataclass(frozen=True)
+class _ParsedMapping:
     """A backend-neutral WireMock mapping."""
 
     method: str
@@ -351,7 +357,7 @@ class _BodyPattern(Content):
 
 
 @beartype
-def _build_body_matcher(*, matcher: dict[str, object]) -> _BodyMatcher | None:  # noqa: NTR001
+def _build_body_matcher(*, matcher: dict[str, object]) -> _BodyMatcher | None:
     """Build a backend-neutral WireMock request-body matcher."""
     identity = json.dumps(obj=matcher, sort_keys=True, default=str)
     ignore_array_order = matcher.get("ignoreArrayOrder") is True
@@ -375,7 +381,7 @@ def _build_body_matcher(*, matcher: dict[str, object]) -> _BodyMatcher | None:  
 
 
 @beartype
-def _build_body_matchers(*, body_patterns: object) -> list[_BodyMatcher]:  # noqa: NTR001
+def _build_body_matchers(*, body_patterns: object) -> list[_BodyMatcher]:
     """Build matchers from a WireMock ``bodyPatterns`` list."""
     if not _is_object_list(body_patterns):
         return []
@@ -429,22 +435,20 @@ def _build_path_pattern(
 
 
 @beartype
-def _build_response_headers(*, headers_raw: object) -> list[tuple[str, str]]:  # noqa: NTR001
+def _build_response_headers(*, headers_raw: object) -> HTTPHeaderDict:
     """Build HTTPX headers from a WireMock response header mapping."""
-    headers: list[tuple[str, str]] = []
+    headers = HTTPHeaderDict()
     if not _is_object_dict(headers_raw):
         return headers
     for name, value in headers_raw.items():
         if not isinstance(name, str):
             continue
         if isinstance(value, str):
-            headers.append((name, value))
+            headers.add(key=name, val=value)
         elif _is_object_list(value):
-            headers.extend(
-                (name, header_value)
-                for header_value in value
-                if isinstance(header_value, str)
-            )
+            for header_value in value:
+                if isinstance(header_value, str):
+                    headers.add(key=name, val=header_value)
     return headers
 
 
@@ -466,7 +470,7 @@ def _build_response(*, parsed: _ParsedResponse) -> httpx.Response:
     )
     return httpx.Response(
         status_code=parsed.status,
-        headers=parsed.headers,
+        headers=list(parsed.headers.items()),
         content=parsed.body,
         extensions=extensions,
     )
@@ -482,7 +486,7 @@ def _build_httpx2_response(
     )
     return httpx2.Response(
         status_code=parsed.status,
-        headers=parsed.headers,
+        headers=list(parsed.headers.items()),
         content=parsed.body,
         extensions=extensions,
         request=request,
@@ -490,7 +494,7 @@ def _build_httpx2_response(
 
 
 @beartype
-def _parse_response(*, response_spec: _ResponseSpec) -> _ParsedResponse:  # noqa: NTR001
+def _parse_response(*, response_spec: _ResponseSpec) -> _ParsedResponse:
     """Parse a backend-neutral response from a WireMock response dict."""
     match response_spec.get("status"):
         case int() as status:
@@ -512,8 +516,8 @@ def _parse_response(*, response_spec: _ResponseSpec) -> _ParsedResponse:  # noqa
             separators=(",", ":"),
             allow_nan=False,
         ).encode()
-        if not any(name.lower() == "content-type" for name, _ in headers):
-            headers.append(("Content-Type", "application/json"))
+        if "Content-Type" not in headers:
+            headers.add(key="Content-Type", val="application/json")
         return _ParsedResponse(
             status=status,
             headers=headers,
@@ -550,7 +554,7 @@ def _parse_response(*, response_spec: _ResponseSpec) -> _ParsedResponse:  # noqa
 
 
 @beartype
-def _parse_mappings(  # noqa: NTR001
+def _parse_mappings(
     *, stubs: Mapping[str, object], base_url: str
 ) -> list[_ParsedMapping]:
     """Parse valid mappings into a representation shared by backends."""
@@ -630,38 +634,37 @@ def _responses_request_content(*, body: object) -> bytes | None:
             return None
 
 
-@beartype
-def _build_responses_matcher(
-    *, body_matcher: _BodyMatcher
-) -> Callable[[_RequestWithBody], tuple[bool, str]]:
-    """Adapt a backend-neutral body matcher for responses."""
+@dataclass(frozen=True)
+class _MatchResult:
+    """Match status and the explanation for a mismatch."""
 
-    def matcher(request: _RequestWithBody) -> tuple[bool, str]:  # noqa: NTR001
-        """Return whether a requests request body matches."""
-        matches = body_matcher.predicate(
+    matches: bool
+    reason: str
+
+    def __iter__(self) -> Iterator[bool | str]:
+        """Provide the fields in responses matcher order."""
+        yield self.matches
+        yield self.reason
+
+
+@dataclass(frozen=True)
+class _ResponsesBodyMatcher:
+    """Evaluate a WireMock body predicate against a responses request."""
+
+    body_matcher: _BodyMatcher
+
+    def __call__(self, request: _RequestWithBody) -> _MatchResult:
+        """Check the body using the backend-neutral predicate."""
+        matches = self.body_matcher.predicate(
             _responses_request_content(body=request.body)
         )
-        reason = (
-            f"WireMock body pattern did not match: {body_matcher.identity}"
+        return _MatchResult(
+            matches=matches,
+            reason=(
+                "WireMock body pattern did not match: "
+                f"{self.body_matcher.identity}"
+            ),
         )
-        return matches, reason
-
-    return matcher
-
-
-@beartype
-def _build_responses_callback(
-    *, parsed: _ParsedResponse
-) -> Callable[[object], tuple[int, list[tuple[str, str]], bytes]]:
-    """Build a responses callback returning a parsed WireMock response."""
-
-    def callback(  # noqa: NTR001
-        _request: object,
-    ) -> tuple[int, list[tuple[str, str]], bytes]:
-        """Return the configured status, headers and body."""
-        return parsed.status, parsed.headers, parsed.body
-
-    return callback
 
 
 @beartype
@@ -787,13 +790,15 @@ def add_wiremock_to_responses(
     """
     for mapping in _parse_mappings(stubs=stubs, base_url=base_url):
         matchers = tuple(
-            _build_responses_matcher(body_matcher=body_matcher)
+            _ResponsesBodyMatcher(body_matcher=body_matcher)
             for body_matcher in mapping.body_matchers
         )
-        response = responses.CallbackResponse(
+        response = responses.Response(
             method=mapping.method,
             url=mapping.url_pattern,
-            callback=_build_responses_callback(parsed=mapping.response),
+            status=mapping.response.status,
+            headers=mapping.response.headers,
+            body=mapping.response.body,
             content_type=None,
             match=matchers,
         )
