@@ -653,7 +653,7 @@ class _ResponsesBodyMatcher:
 
     body_matcher: _BodyMatcher
 
-    def __call__(self, request: _RequestWithBody, /) -> _MatchResult:
+    def __call__(self, request: _RequestWithBody, /) -> _MatchResult:  # noqa: V103
         """Check the body using the backend-neutral predicate."""
         matches = self.body_matcher.predicate(
             _responses_request_content(body=request.body)
