@@ -1,6 +1,4 @@
-"""Package for serving WireMock stubs with Python HTTP mocking
-libraries.
-"""
+"""Serve WireMock stubs through Python HTTP mocking libraries."""
 
 import base64
 import json
