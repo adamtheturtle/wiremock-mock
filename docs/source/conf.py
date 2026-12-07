@@ -81,3 +81,5 @@ rst_prolog = f"""
 .. |github-owner| replace:: adamtheturtle
 .. |github-repository| replace:: wiremock-mock
 """
+
+coverage_modules = ["wiremock_mock"]

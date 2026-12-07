@@ -337,6 +337,7 @@ ignore_names = [
     "body",
     "bodyPatterns",
     "copybutton_exclude",
+    "coverage_modules",
     "create_httpx2_transport",
     "equalTo",
     "extensions",
