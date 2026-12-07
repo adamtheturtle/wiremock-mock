@@ -339,11 +339,12 @@ class _BodyPattern(Content):
         identity: str,
         predicate: Callable[[bytes | None], bool],
     ) -> None:
-        """
-        :param identity: A stable string identifying this matcher, used
-        so
-            that distinct body matchers produce distinct respx routes.
-        :param predicate: Returns whether a request body matches.
+        """Initialize the request-body matcher.
+
+        Args:
+            identity: A stable string identifying this matcher, used so
+                that distinct body matchers produce distinct respx routes.
+            predicate: Returns whether a request body matches.
         """
         super().__init__(value=identity)
         self._predicate = predicate
@@ -712,11 +713,14 @@ def create_httpx2_transport(
     :func:`add_wiremock_to_respx`. Requests that do not match a mapping raise
     :class:`httpx2.ConnectError` rather than reaching the network.
 
-    :param stubs: WireMock stubs dict with ``mappings`` array (e.g. from
-        ``json.loads(path.read_text())``).
-    :param base_url: Base URL for all routes.
-    :return: A mock transport for ``httpx2.Client`` or
-        ``httpx2.AsyncClient``.
+    Args:
+        stubs: WireMock stubs dict with ``mappings`` array (e.g. from
+            ``json.loads(path.read_text())``).
+        base_url: Base URL for all routes.
+
+    Returns:
+        httpx2.MockTransport: A mock transport for ``httpx2.Client`` or
+            ``httpx2.AsyncClient``.
     """
     mappings = _parse_mappings(stubs=stubs, base_url=base_url)
     return httpx2.MockTransport(
@@ -731,8 +735,7 @@ def add_wiremock_to_respx(
     stubs: Mapping[str, object],
     base_url: str,
 ) -> None:
-    """
-    Add mock routes from WireMock stubs to a respx mock/router.
+    """Add mock routes from WireMock stubs to a respx mock/router.
 
     Supports request matching by:
     - method
@@ -748,10 +751,11 @@ def add_wiremock_to_respx(
     Response supports ``status``, ``statusMessage``, ``headers``,
     ``jsonBody``, ``body`` and ``base64Body`` from each stub.
 
-    :param mock_obj: The respx MockRouter or Router to add routes to.
-    :param stubs: WireMock stubs dict with ``mappings`` array (e.g. from
-        ``json.loads(path.read_text())``).
-    :param base_url: Base URL for all routes. Must match ``respx.mock()``.
+    Args:
+        mock_obj: The respx MockRouter or Router to add routes to.
+        stubs: WireMock stubs dict with ``mappings`` array (e.g. from
+            ``json.loads(path.read_text())``).
+        base_url: Base URL for all routes. Must match ``respx.mock()``.
     """
     for mapping in _parse_mappings(stubs=stubs, base_url=base_url):
         body_patterns = [
@@ -776,17 +780,17 @@ def add_wiremock_to_responses(
     stubs: Mapping[str, object],
     base_url: str,
 ) -> None:
-    """
-    Add mock routes from WireMock stubs to a responses mock.
+    """Add mock routes from WireMock stubs to a responses mock.
 
     Request matching and response fields are the same as for
     :func:`add_wiremock_to_respx`, except that custom ``statusMessage`` values
     are not supported by responses.
 
-    :param mock_obj: The responses RequestsMock to add routes to.
-    :param stubs: WireMock stubs dict with ``mappings`` array (e.g. from
-        ``json.loads(path.read_text())``).
-    :param base_url: Base URL for all routes.
+    Args:
+        mock_obj: The responses RequestsMock to add routes to.
+        stubs: WireMock stubs dict with ``mappings`` array (e.g. from
+            ``json.loads(path.read_text())``).
+        base_url: Base URL for all routes.
     """
     for mapping in _parse_mappings(stubs=stubs, base_url=base_url):
         matchers = tuple(
