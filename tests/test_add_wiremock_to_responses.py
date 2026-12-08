@@ -65,7 +65,7 @@ def test_add_wiremock_to_responses_returns_configured_response() -> None:
     ],
 )
 def test_add_wiremock_to_responses_response_bodies(
-    response_spec: dict[str, object], expected: bytes
+    *, response_spec: dict[str, object], expected: bytes
 ) -> None:
     """WireMock response body variants are supported."""
     stubs: Mapping[str, object] = {
@@ -92,7 +92,7 @@ def test_add_wiremock_to_responses_response_bodies(
 @pytest.mark.parametrize(
     argnames="method", argvalues=["POST", "PATCH", "DELETE"]
 )
-def test_add_wiremock_to_responses_matches_methods(method: str) -> None:
+def test_add_wiremock_to_responses_matches_methods(*, method: str) -> None:
     """HTTP methods are registered with responses."""
     stubs: Mapping[str, object] = {
         "mappings": [
@@ -212,7 +212,7 @@ def test_add_wiremock_to_responses_distinguishes_json_bodies() -> None:
     ],
 )
 def test_add_wiremock_to_responses_matches_raw_bodies(
-    body_patterns: list[dict[str, object]], body: str | bytes | None
+    *, body_patterns: list[dict[str, object]], body: str | bytes | None
 ) -> None:
     """String and byte request bodies can use raw body matchers."""
     stubs: Mapping[str, object] = {
@@ -248,6 +248,7 @@ def test_add_wiremock_to_responses_matches_raw_bodies(
     argnames="body", argvalues=[b"\xff\xfe", iter([b"needle"])]
 )
 def test_add_wiremock_to_responses_rejects_unmatchable_bodies(
+    *,
     body: bytes | Iterator[bytes],
 ) -> None:
     """Non-text and streamed bodies do not satisfy text matchers."""

@@ -40,7 +40,7 @@ def test_respx_context_manager() -> None:
 
 
 @respx.mock(base_url=_BASE_URL, assert_all_called=False)
-def test_respx_decorator(respx_mock: respx.MockRouter) -> None:
+def test_respx_decorator(*, respx_mock: respx.MockRouter) -> None:
     """WireMock stubs can be added to a respx decorator's injected
     mock.
     """
