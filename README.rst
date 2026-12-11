@@ -173,4 +173,4 @@ See the `full documentation <https://wiremock-mock.readthedocs.io/en/latest/>`__
    :target: https://github.com/adamtheturtle/wiremock-mock/actions
 .. |PyPI| image:: https://badge.fury.io/py/wiremock-mock.svg
    :target: https://badge.fury.io/py/wiremock-mock
-.. |minimum-python-version| replace:: 3.12
+.. |minimum-python-version| replace:: 3.13
